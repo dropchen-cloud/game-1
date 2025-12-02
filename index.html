@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>奇諾比奧生字大冒險</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+        :root {
+            --sky-color: #6b8cff;
+            --ground-color: #c4623a;
+            --pipe-green: #00aa00;
+            --pipe-light: #00cc00;
+            --pipe-dark: #006600;
+            --question-bg: #e69d27;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--sky-color);
+            font-family: 'Press Start 2P', 'BiauKai', 'DFKai-SB', '標楷體', serif;
+            overflow: hidden;
+            touch-action: manipulation;
+            user-select: none;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- UI Elements --- */
+        #ui-layer {
+            position: absolute;
+            top: 20px;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 20px;
+            box-sizing: border-box;
+            color: white;
+            text-shadow: 2px 2px 0 #000;
+            z-index: 100;
+            font-size: 16px;
+            pointer-events: none;
+        }
+
+        .hud-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* --- Screens (Start & Result) --- */
+        .overlay-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+            color: white;
+            text-align: center;
+            padding: 20px;
+            box-sizing: border-box;
+            overflow-y: auto; /* Allow scrolling on small screens */
+        }
+
+        #fireworks-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        #result-content, #start-content {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 600px;
+        }
+
+        .input-group {
+            margin: 20px 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+        }
+
+        .input-group label {
+            margin-bottom: 10px;
+            font-size: 16px;
+            color: #FFD700;
+            line-height: 1.5;
+            font-family: 'BiauKai', 'DFKai-SB', '標楷體', serif;
+            font-weight: bold;
+        }
+
+        textarea {
+            width: 100%;
+            height: 80px;
+            padding: 10px;
+            font-size: 24px;
+            font-family: 'BiauKai', 'DFKai-SB', '標楷體', serif;
+            border-radius: 10px;
+            border: 4px solid #fff;
+            background: rgba(255,255,255,0.9);
+            resize: none;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        button.action-btn {
+            background: #e52521;
+            border: 4px solid white;
+            color: white;
+            padding: 15px 30px;
+            font-family: 'Press Start 2P', 'BiauKai', 'DFKai-SB', '標楷體', serif;
+            font-size: 20px;
+            cursor: pointer;
+            margin-top: 20px;
+            box-shadow: 4px 4px 0px #000;
+            transition: transform 0.1s;
+        }
+
+        button.action-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0px #000;
+        }
+
+        button#restart-btn {
+            pointer-events: auto;
+            background: #fff;
+            color: #e52521;
+            border: 2px solid #e52521;
+            padding: 5px 10px;
+            font-size: 14px;
+            cursor: pointer;
+            font-family: 'BiauKai', 'DFKai-SB', '標楷體', serif;
+            font-weight: bold;
+        }
+
+        /* Share Section Styles */
+        .share-section {
+            margin-top: 30px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            width: 100%;
+            border: 2px dashed #FFD700;
+        }
+        
+        .share-controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 10px;
+        }
+
+        .small-btn {
+            background: #2b449b; /* Blue */
+            border: 2px solid white;
+            color: white;
+            padding: 8px 15px;
+            font-size: 14px;
+            cursor: pointer;
+            border-radius: 5px;
+            font-family: 'BiauKai', 'DFKai-SB', '標楷體', serif;
+        }
+
+        .share-result {
+            display: none; /* Hidden by default */
+            margin-top: 15px;
+            background: rgba(0,0,0,0.5);
+            padding: 10px;
+            border-radius: 5px;
+        }
+
+        .share-link-input {
+            width: 90%;
+            padding: 5px;
+            margin-bottom: 10px;
+            border-radius: 4px;
+            border: none;
+            font-size: 12px;
+        }
+
+        .qr-code-img {
+            background: white;
+            padding: 5px;
+            margin-top: 5px;
+            border-radius: 5px;
+            max-width: 150px;
+        }
+
+        /* Result Specifics */
+        .result-title {
+            font-size: 32px;
+            margin-bottom: 20px;
+            text-shadow: 4px 4px 0 #000;
+            font-family: 'BiauKai', 'DFKai-SB', '標楷體', serif;
+        }
+        .result-stats {
+            font-size: 20px;
+            line-height: 1.8;
+            font-family: 'BiauKai', 'DFKai-SB', '標楷體', serif;
+            margin-bottom: 30px;
+            font-weight: bold;
+        }
+        .pass { color: #4eff4e; }
+        .fail { color: #ff4e4e; }
+
+        /* --- Background Decoration --- */
+        #bg-decoration {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1; /* Lowest level */
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        #bg-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        .bg-cloud {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 50px;
+            z-index: 1;
+        }
+        
+        .bg-cloud::after, .bg-cloud::before {
+            content: '';
+            position: absolute;
+            background: inherit;
+            border-radius: 50%;
+        }
+
+        /* --- Game Area --- */
+        #game-container {
+            position: relative;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+            z-index: 10; /* Above background */
+        }
+
+        /* --- Question Block --- */
+        .block-container {
+            position: absolute;
+            top: 15%;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 20;
+        }
+
+        .question-block {
+            width: 80px;
+            height: 80px;
+            background-color: var(--question-bg);
+            border: 4px solid #000;
+            box-shadow: inset 4px 4px 0 #ffcd6d, inset -4px -4px 0 #9e640b;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            animation: pulse 1.5s infinite;
+            position: relative;
+        }
+
+        .question-mark {
+            color: #5c3200;
+            font-size: 48px;
+            font-weight: bold;
+            font-family: 'Press Start 2P', cursive;
+        }
+
+        .instruction-text {
+            margin-top: 10px;
+            color: white;
+            font-size: 16px;
+            text-shadow: 2px 2px 0 #000;
+            background: rgba(0,0,0,0.5);
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-family: 'BiauKai', 'DFKai-SB', '標楷體', serif;
+            font-weight: bold;
+        }
+
+        .bump { animation: bump-up 0.2s ease-out !important; }
+        @keyframes bump-up {
+            0% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+            100% { transform: translateY(0); }
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        /* --- Toad Character --- */
+        #character {
+            width: 60px;
+            height: 60px;
+            position: absolute;
+            bottom: 140px;
+            left: 10%;
+            transition: left 0.5s ease-in-out;
+            z-index: 20;
+        }
+        
+        .toad-image {
+            width: 100%;
+            height: 100%;
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center bottom;
+            background-image: url('https://upload.wikimedia.org/wikipedia/en/d/d1/Toad_3D_Land.png');
+        }
+
+        .char-evolved .toad-image {
+            transform: scale(1.2); 
+            filter: drop-shadow(0 0 5px gold);
+            transition: transform 0.3s;
+        }
+
+        .char-happy { animation: jump 0.5s ease-in-out; }
+        .char-hurt {
+            filter: grayscale(100%) brightness(0.5);
+            transform: scale(0.9);
+        }
+
+        @keyframes jump {
+            0% { transform: translateY(0); }
+            50% { transform: translateY(-50px); }
+            100% { transform: translateY(0); }
+        }
+
+        /* --- Ground & Pipes --- */
+        #ground {
+            height: 60px;
+            width: 100%;
+            background-color: var(--ground-color);
+            background-image: linear-gradient(45deg, #a0400b 25%, transparent 25%, transparent 75%, #a0400b 75%, #a0400b), linear-gradient(45deg, #a0400b 25%, transparent 25%, transparent 75%, #a0400b 75%, #a0400b);
+            background-size: 40px 40px;
+            background-position: 0 0, 20px 20px;
+            border-top: 4px solid #000;
+            z-index: 30;
+        }
+
+        #pipes-container {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+            max-width: 800px;
+            padding-bottom: 0;
+            position: absolute;
+            bottom: 60px;
+            z-index: 15;
+        }
+
+        .pipe-wrapper {
+            position: relative;
+            width: 100px;
+            height: 140px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+        }
+
+        .pipe {
+            width: 80px;
+            height: 100px;
+            background: linear-gradient(90deg, var(--pipe-dark) 10%, var(--pipe-green) 20%, var(--pipe-light) 40%, var(--pipe-green) 60%, var(--pipe-dark) 90%);
+            border: 3px solid #000;
+            position: relative;
+            z-index: 10;
+        }
+
+        .pipe::before {
+            content: '';
+            position: absolute;
+            top: -30px;
+            left: -10px;
+            width: 94px;
+            height: 30px;
+            background: linear-gradient(90deg, var(--pipe-dark) 10%, var(--pipe-green) 20%, var(--pipe-light) 40%, var(--pipe-green) 60%, var(--pipe-dark) 90%);
+            border: 3px solid #000;
+        }
+
+        .mole-option {
+            position: absolute;
+            bottom: 80px;
+            width: 60px;
+            height: 60px;
+            background: #fff;
+            border: 3px solid #000;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 36px;
+            font-family: 'BiauKai', 'DFKai-SB', '標楷體', serif;
+            color: #000;
+            cursor: pointer;
+            transition: bottom 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 5;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.2);
+            font-weight: bold;
+        }
+
+        .mole-option:hover { background-color: #f0f0f0; }
+        .mole-up { bottom: 120px; }
+
+        /* --- Coin Feedback --- */
+        #coin-feedback {
+            position: absolute;
+            top: 40%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 40px;
+            color: #FFD700;
+            text-shadow: 2px 2px 0 #b8860b;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 50;
+            font-weight: bold;
+        }
+
+        .coin-animate { animation: coin-float 1s ease-out; }
+        @keyframes coin-float {
+            0% { opacity: 1; transform: translate(-50%, -0px); }
+            100% { opacity: 0; transform: translate(-50%, -100px); }
+        }
+
+        @media (max-width: 600px) {
+            .question-block { width: 60px; height: 60px; }
+            .question-mark { font-size: 36px; }
+            .pipe-wrapper { width: 30%; }
+            .mole-option { width: 50px; height: 50px; font-size: 28px; }
+            #character { width: 40px; height: 40px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Start Screen -->
+    <div id="start-screen" class="overlay-screen">
+        <div id="start-content">
+            <h1 style="color: #FFD700; text-shadow: 4px 4px 0 #b84e12; margin-bottom: 10px; font-size: 28px; font-family: 'BiauKai', 'DFKai-SB', '標楷體', serif; font-weight: bold;">奇諾比奧生字冒險</h1>
+            
+            <div class="input-group">
+                <label for="custom-vocab">請輸入要練習的國字 (至少3個):</label>
+                <textarea id="custom-vocab">爸,媽,哥,姐,弟,妹,愛,家,學,校,老,師,同,學,快樂,開心,朋友,學校,讀書,寫字</textarea>
+            </div>
+
+            <button class="action-btn" onclick="initGame()">開始挑戰 (20題)</button>
+            
+            <!-- Teacher Share Section -->
+            <div class="share-section">
+                <h3 style="color: #FFD700; margin-top: 0; font-size: 16px;">教師分享專區</h3>
+                <div class="share-controls">
+                    <button class="small-btn" onclick="generateShareLink()">產生分享連結 & QR Code</button>
+                </div>
+                <div id="share-result" class="share-result">
+                    <p style="font-size: 12px; margin: 5px 0;">分享連結 (可直接複製):</p>
+                    <input type="text" id="share-link-input" class="share-link-input" readonly onclick="this.select()">
+                    <button class="small-btn" style="padding: 4px 10px; font-size: 12px;" onclick="copyLink()">複製連結</button>
+                    <div style="margin-top: 10px; text-align: center;">
+                        <img id="qr-code-img" class="qr-code-img" src="" alt="QR Code" style="display: none;">
+                        <p style="font-size: 12px; margin-top: 5px;">請學生掃描此 QR Code</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Result Screen -->
+    <div id="result-screen" class="overlay-screen" style="display:none;">
+        <canvas id="fireworks-canvas"></canvas>
+        <div id="result-content">
+            <h1 class="result-title" id="result-title">遊戲結束</h1>
+            <div class="result-stats">
+                <p>最終得分: <span id="final-score">0</span></p>
+                <p>答對題數: <span id="final-correct">0</span> / 20</p>
+                <p>正確率: <span id="final-percent">0</span>%</p>
+                <p id="result-verdict" style="margin-top:20px; font-weight:bold;"></p>
+            </div>
+            <button class="action-btn" onclick="showSettings()">再玩一次</button>
+        </div>
+    </div>
+
+    <!-- UI Layer -->
+    <div id="ui-layer">
+        <div class="hud-item">
+            <span>SCORE</span>
+            <span id="score-display">000</span>
+        </div>
+        <div class="hud-item">
+            <button id="restart-btn" onclick="showSettings()">設定</button>
+        </div>
+        <div class="hud-item">
+            <span>ROUND</span>
+            <span id="round-display">1 / 20</span>
+        </div>
+    </div>
+
+    <!-- Background Decoration Layer -->
+    <div id="bg-decoration">
+        <canvas id="bg-canvas"></canvas>
+        <!-- Clouds -->
+        <div class="bg-cloud" style="width: 100px; height: 30px; top: 10%; left: 5%;"></div>
+        <div class="bg-cloud" style="width: 140px; height: 40px; top: 25%; right: 10%;"></div>
+        <div class="bg-cloud" style="width: 80px; height: 25px; top: 40%; left: 20%; opacity: 0.8;"></div>
+    </div>
+
+    <!-- Game Container -->
+    <div id="game-container">
+        <!-- Feedback Coin -->
+        <div id="coin-feedback">Nice!</div>
+
+        <!-- Question Block -->
+        <div class="block-container">
+            <div class="question-block" id="q-block" onclick="playQuestionSound()">
+                <span class="question-mark">?</span>
+            </div>
+            <div class="instruction-text">點我聽題目 🔊</div>
+        </div>
+
+        <!-- Character (Toad) -->
+        <div id="character">
+            <div class="toad-image"></div>
+        </div>
+
+        <!-- Pipes -->
+        <div id="pipes-container">
+            <div class="pipe-wrapper"><div class="mole-option" id="opt-0" onclick="checkAnswer(0)">?</div><div class="pipe"></div></div>
+            <div class="pipe-wrapper"><div class="mole-option" id="opt-1" onclick="checkAnswer(1)">?</div><div class="pipe"></div></div>
+            <div class="pipe-wrapper"><div class="mole-option" id="opt-2" onclick="checkAnswer(2)">?</div><div class="pipe"></div></div>
+        </div>
+    </div>
+
+    <div id="ground"></div>
+
+    <script>
+        // Game Configuration
+        const MAX_ROUNDS = 20;
+        const PASS_PERCENTAGE = 80;
+
+        // Game State
+        let vocabulary = [];
+        let score = 0;
+        let roundCount = 0;
+        let correctCount = 0;
+        let currentTarget = "";
+        let isGameActive = false;
+        let canClick = false;
+        let audioCtx;
+        let isEvolved = false;
+
+        // --- Sharing Functionality ---
+        function generateShareLink() {
+            const vocabText = document.getElementById('custom-vocab').value.trim();
+            if (!vocabText) {
+                alert("請先輸入題目內容");
+                return;
+            }
+
+            // Create URL with vocab parameter
+            const baseUrl = window.location.href.split('?')[0];
+            const encodedVocab = encodeURIComponent(vocabText);
+            const fullUrl = `${baseUrl}?vocab=${encodedVocab}`;
+
+            // Update UI
+            document.getElementById('share-link-input').value = fullUrl;
+            document.getElementById('share-result').style.display = 'block';
+
+            // Generate QR Code using a public API
+            const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(fullUrl)}`;
+            const qrImg = document.getElementById('qr-code-img');
+            qrImg.src = qrApiUrl;
+            qrImg.style.display = 'inline-block';
+        }
+
+        function copyLink() {
+            const copyText = document.getElementById("share-link-input");
+            copyText.select();
+            copyText.setSelectionRange(0, 99999); // For mobile devices
+            
+            try {
+                document.execCommand('copy');
+                alert("連結已複製！");
+            } catch (err) {
+                alert("複製失敗，請手動複製。");
+            }
+        }
+
+        function checkUrlParams() {
+            const queryString = window.location.search;
+            const urlParams = new URLSearchParams(queryString);
+            const vocabParam = urlParams.get('vocab');
+            
+            if (vocabParam) {
+                try {
+                    const decodedVocab = decodeURIComponent(vocabParam);
+                    document.getElementById('custom-vocab').value = decodedVocab;
+                    // Optional: You could auto-start game here if desired, 
+                    // but usually better to let user confirm.
+                } catch (e) {
+                    console.error("Error parsing vocab param", e);
+                }
+            }
+        }
+
+        // --- Background Drawing (Canvas) ---
+        const bgCanvas = document.getElementById('bg-canvas');
+        const ctx = bgCanvas.getContext('2d');
+
+        function resizeCanvas() {
+            bgCanvas.width = window.innerWidth;
+            bgCanvas.height = window.innerHeight;
+            drawScenery();
+            
+            // Resize fireworks canvas
+            const fwCanvas = document.getElementById('fireworks-canvas');
+            fwCanvas.width = window.innerWidth;
+            fwCanvas.height = window.innerHeight;
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        function drawScenery() {
+            const w = bgCanvas.width;
+            const h = bgCanvas.height;
+            const groundH = 60; // Height of the ground div
+            
+            ctx.clearRect(0, 0, w, h);
+
+            // 1. Hills
+            drawHill(w * 0.2, h - groundH, 300, 200, '#009500', '#007000');
+            drawHill(w * 0.8, h - groundH, 400, 250, '#009500', '#007000');
+            drawHill(w * 0.5, h - groundH, 200, 120, '#00c300', '#008f00');
+
+            // 2. Trees
+            drawTree(w * 0.1, h - groundH);
+            drawTree(w * 0.9, h - groundH);
+            drawTree(w * 0.35, h - groundH);
+            
+            // 3. Grass
+            drawGrass(w, h - groundH);
+        }
+
+        function drawHill(centerX, bottomY, width, height, color, borderColor) {
+            ctx.beginPath();
+            ctx.ellipse(centerX, bottomY, width/2, height, 0, Math.PI, 0, false);
+            ctx.fillStyle = color;
+            ctx.fill();
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = '#000';
+            ctx.stroke();
+
+            // Inner pattern
+            ctx.save();
+            ctx.clip(); 
+            ctx.strokeStyle = borderColor;
+            ctx.lineWidth = 2;
+            const step = 20;
+            for(let i = centerX - width/2; i < centerX + width/2; i+=step) {
+                ctx.beginPath();
+                ctx.moveTo(i, bottomY);
+                ctx.lineTo(i + height, bottomY - height);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(i, bottomY);
+                ctx.lineTo(i - height, bottomY - height);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        function drawTree(x, y) {
+            const trunkW = 30;
+            const trunkH = 60;
+            ctx.fillStyle = '#8B4513';
+            ctx.fillRect(x - trunkW/2, y - trunkH, trunkW, trunkH);
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = '#000';
+            ctx.strokeRect(x - trunkW/2, y - trunkH, trunkW, trunkH);
+
+            const leavesR = 50;
+            const leavesY = y - trunkH - 20;
+            ctx.beginPath();
+            ctx.arc(x, leavesY, leavesR, 0, Math.PI * 2);
+            ctx.fillStyle = '#00c300';
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(x - 15, leavesY - 15, 10, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255,255,255,0.4)';
+            ctx.fill();
+        }
+        
+        function drawGrass(w, bottomY) {
+             ctx.fillStyle = '#006400';
+             for(let i=0; i<w; i+= 150) {
+                 if (Math.random() > 0.5) {
+                     ctx.beginPath();
+                     ctx.arc(i + 75, bottomY, 10, Math.PI, 0);
+                     ctx.fill();
+                 }
+             }
+        }
+
+        // --- Audio Functions ---
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if(speechSynthesis.speaking) speechSynthesis.cancel();
+        }
+
+        function playSound(type) {
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            const now = audioCtx.currentTime;
+
+            const vol = 0.05; 
+
+            if (type === 'jump') {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(300, now);
+                osc.frequency.linearRampToValueAtTime(600, now + 0.1);
+                gainNode.gain.setValueAtTime(vol, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+                osc.start(now);
+                osc.stop(now + 0.1);
+            } else if (type === 'coin') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(900, now);
+                osc.frequency.setValueAtTime(1200, now + 0.1);
+                gainNode.gain.setValueAtTime(vol, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+                osc.start(now);
+                osc.stop(now + 0.3);
+            } else if (type === 'bump') {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(150, now);
+                gainNode.gain.setValueAtTime(vol, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+                osc.start(now);
+                osc.stop(now + 0.1);
+            } else if (type === 'wrong') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.linearRampToValueAtTime(100, now + 0.3);
+                gainNode.gain.setValueAtTime(vol, now);
+                gainNode.gain.linearRampToValueAtTime(0.001, now + 0.3);
+                osc.start(now);
+                osc.stop(now + 0.3);
+            }
+        }
+
+        function speakWord(word) {
+            if ('speechSynthesis' in window) {
+                speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(word);
+                utterance.lang = 'zh-TW';
+                utterance.rate = 0.8;
+                utterance.volume = 1;
+                speechSynthesis.speak(utterance);
+            }
+        }
+
+        // --- Fireworks Logic ---
+        let fireworks = [];
+        let particles = [];
+        let fireworksReqId;
+        const fwCanvas = document.getElementById('fireworks-canvas');
+        const fwCtx = fwCanvas.getContext('2d');
+
+        class Firework {
+            constructor(sx, sy, tx, ty) {
+                this.x = sx;
+                this.y = sy;
+                this.tx = tx;
+                this.ty = ty;
+                this.distanceToTarget = Math.sqrt(Math.pow(tx - sx, 2) + Math.pow(ty - sy, 2));
+                this.distanceTraveled = 0;
+                this.coordinates = [];
+                this.coordinateCount = 3;
+                while(this.coordinateCount--) {
+                    this.coordinates.push([this.x, this.y]);
+                }
+                this.angle = Math.atan2(ty - sy, tx - sx);
+                this.speed = 2;
+                this.acceleration = 1.05;
+                this.brightness = Math.random() * 50 + 50;
+                this.targetRadius = 1;
+            }
+
+            update(index) {
+                this.coordinates.pop();
+                this.coordinates.unshift([this.x, this.y]);
+                if(this.targetRadius < 8) this.targetRadius += 0.3;
+                else this.targetRadius = 1;
+                this.speed *= this.acceleration;
+                const vx = Math.cos(this.angle) * this.speed;
+                const vy = Math.sin(this.angle) * this.speed;
+                this.distanceTraveled = Math.sqrt(Math.pow(this.distanceTraveled + vx, 2) + Math.pow(this.distanceTraveled + vy, 2));
+                const dx = this.tx - this.x;
+                const dy = this.ty - this.y;
+                const dist = Math.sqrt(dx*dx + dy*dy);
+
+                if(dist < this.distanceToTarget * 0.1 || dist < 10) {
+                    createParticles(this.tx, this.ty);
+                    fireworks.splice(index, 1);
+                } else {
+                    this.x += vx;
+                    this.y += vy;
+                }
+            }
+
+            draw() {
+                fwCtx.beginPath();
+                fwCtx.moveTo(this.coordinates[this.coordinates.length - 1][0], this.coordinates[this.coordinates.length - 1][1]);
+                fwCtx.lineTo(this.x, this.y);
+                fwCtx.strokeStyle = 'hsl(' + Math.random()*360 + ', 100%, ' + this.brightness + '%)';
+                fwCtx.stroke();
+            }
+        }
+
+        class Particle {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.coordinates = [];
+                this.coordinateCount = 5;
+                while(this.coordinateCount--) {
+                    this.coordinates.push([this.x, this.y]);
+                }
+                this.angle = Math.random() * Math.PI * 2;
+                this.speed = Math.random() * 10 + 1;
+                this.friction = 0.95;
+                this.gravity = 1;
+                this.hue = Math.random() * 360;
+                this.brightness = Math.random() * 50 + 50;
+                this.alpha = 1;
+                this.decay = Math.random() * 0.015 + 0.015;
+            }
+
+            update(index) {
+                this.coordinates.pop();
+                this.coordinates.unshift([this.x, this.y]);
+                this.speed *= this.friction;
+                this.x += Math.cos(this.angle) * this.speed;
+                this.y += Math.sin(this.angle) * this.speed + this.gravity;
+                this.alpha -= this.decay;
+                if(this.alpha <= this.decay) {
+                    particles.splice(index, 1);
+                }
+            }
+
+            draw() {
+                fwCtx.beginPath();
+                fwCtx.moveTo(this.coordinates[this.coordinates.length - 1][0], this.coordinates[this.coordinates.length - 1][1]);
+                fwCtx.lineTo(this.x, this.y);
+                fwCtx.strokeStyle = 'hsla(' + this.hue + ', 100%, ' + this.brightness + '%, ' + this.alpha + ')';
+                fwCtx.stroke();
+            }
+        }
+
+        function createParticles(x, y) {
+            let particleCount = 30;
+            while(particleCount--) {
+                particles.push(new Particle(x, y));
+            }
+        }
+
+        function animateFireworks() {
+            fireworksReqId = requestAnimationFrame(animateFireworks);
+            fwCtx.globalCompositeOperation = 'destination-out';
+            fwCtx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+            fwCtx.fillRect(0, 0, fwCanvas.width, fwCanvas.height);
+            fwCtx.globalCompositeOperation = 'lighter';
+            let i = fireworks.length;
+            while(i--) {
+                fireworks[i].draw();
+                fireworks[i].update(i);
+            }
+            let j = particles.length;
+            while(j--) {
+                particles[j].draw();
+                particles[j].update(j);
+            }
+            if(Math.random() < 0.05) {
+                const sx = Math.random() * fwCanvas.width;
+                const sy = fwCanvas.height;
+                const tx = Math.random() * fwCanvas.width;
+                const ty = Math.random() * fwCanvas.height / 2;
+                fireworks.push(new Firework(sx, sy, tx, ty));
+            }
+        }
+
+        function startFireworks() {
+            fireworks = [];
+            particles = [];
+            fwCanvas.width = window.innerWidth;
+            fwCanvas.height = window.innerHeight;
+            animateFireworks();
+        }
+
+        function stopFireworks() {
+            if(fireworksReqId) cancelAnimationFrame(fireworksReqId);
+            fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+        }
+
+        // --- Game Logic ---
+
+        function showSettings() {
+             stopFireworks();
+             document.getElementById('start-screen').style.display = 'flex';
+             document.getElementById('result-screen').style.display = 'none';
+             isGameActive = false;
+        }
+
+        function initGame() {
+            initAudio();
+            resizeCanvas();
+            
+            const inputVal = document.getElementById('custom-vocab').value;
+            const rawList = inputVal.split(/[,，\s\n]+/);
+            vocabulary = rawList.filter(item => item.trim() !== "");
+
+            if (vocabulary.length < 3) {
+                alert("請至少輸入 3 個生字才能開始遊戲！");
+                return;
+            }
+
+            score = 0;
+            roundCount = 0;
+            correctCount = 0;
+            updateHUD();
+
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('result-screen').style.display = 'none';
+            stopFireworks();
+            
+            isGameActive = true;
+            isEvolved = false;
+            document.getElementById('character').classList.remove('char-evolved');
+            
+            nextRound();
+        }
+
+        function showGameOver() {
+            isGameActive = false;
+            const percent = Math.round((correctCount / MAX_ROUNDS) * 100);
+            
+            document.getElementById('final-score').textContent = score;
+            document.getElementById('final-correct').textContent = correctCount;
+            document.getElementById('final-percent').textContent = percent;
+            
+            const verdictEl = document.getElementById('result-verdict');
+            const titleEl = document.getElementById('result-title');
+            
+            if (percent >= PASS_PERCENTAGE) {
+                titleEl.textContent = "恭喜過關!";
+                titleEl.style.color = "#4eff4e";
+                verdictEl.textContent = "太棒了！你是生字大師！ 🏆";
+                verdictEl.className = "pass";
+                startFireworks();
+            } else {
+                titleEl.textContent = "再接再厲!";
+                titleEl.style.color = "#ff4e4e";
+                verdictEl.textContent = `只差一點點！(需要 ${PASS_PERCENTAGE}% 才能過關)`;
+                verdictEl.className = "fail";
+            }
+
+            document.getElementById('result-screen').style.display = 'flex';
+        }
+
+        function playQuestionSound() {
+            if (!isGameActive) return;
+            const block = document.getElementById('q-block');
+            block.classList.remove('bump');
+            void block.offsetWidth; 
+            block.classList.add('bump');
+            playSound('bump');
+            setTimeout(() => { speakWord(currentTarget); }, 100);
+        }
+
+        function getRandomItems(arr, n, excludeItem) {
+            const result = new Set();
+            let attempts = 0;
+            while(result.size < n && attempts < 100) {
+                const randomItem = arr[Math.floor(Math.random() * arr.length)];
+                if (randomItem !== excludeItem) {
+                    result.add(randomItem);
+                }
+                attempts++;
+            }
+            if (result.size < n) {
+                while(result.size < n) {
+                     result.add(arr[Math.floor(Math.random() * arr.length)]);
+                }
+            }
+            return Array.from(result);
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function nextRound() {
+            if (roundCount >= MAX_ROUNDS) {
+                showGameOver();
+                return;
+            }
+
+            roundCount++;
+            updateHUD();
+            canClick = false;
+
+            document.querySelectorAll('.mole-option').forEach(el => {
+                el.classList.remove('mole-up');
+                el.style.backgroundColor = '#fff';
+                el.style.color = '#000';
+            });
+
+            currentTarget = vocabulary[Math.floor(Math.random() * vocabulary.length)];
+            const distractors = getRandomItems(vocabulary, 2, currentTarget);
+            const options = [currentTarget, ...distractors];
+            shuffleArray(options);
+
+            setTimeout(() => {
+                const optEls = document.querySelectorAll('.mole-option');
+                optEls.forEach((el, index) => {
+                    el.textContent = options[index];
+                    el.dataset.val = options[index];
+                    el.classList.add('mole-up');
+                });
+                canClick = true;
+                const charImg = document.querySelector('.toad-image');
+                charImg.classList.remove('char-happy', 'char-hurt');
+            }, 500);
+        }
+
+        function checkAnswer(index) {
+            if (!canClick) return;
+            canClick = false;
+
+            const selectedEl = document.getElementById(`opt-${index}`);
+            const selectedVal = selectedEl.dataset.val;
+            
+            const charContainer = document.getElementById('character');
+            const charImage = document.querySelector('.toad-image');
+
+            const pipeWrappers = document.querySelectorAll('.pipe-wrapper');
+            const targetPipe = pipeWrappers[index];
+            const pipeRect = targetPipe.getBoundingClientRect();
+            const gameRect = document.getElementById('game-container').getBoundingClientRect();
+            
+            const newLeft = pipeRect.left - gameRect.left + (pipeRect.width / 2) - 30;
+            charContainer.style.left = `${newLeft}px`;
+
+            setTimeout(() => {
+                if (selectedVal === currentTarget) {
+                    playSound('coin');
+                    score += 100;
+                    correctCount++;
+                    updateHUD();
+                    selectedEl.style.backgroundColor = '#FFD700'; 
+                    showFeedback("Correct!");
+                    charImage.classList.add('char-happy');
+                    playSound('jump');
+                    if (!isEvolved) {
+                        isEvolved = true;
+                        charContainer.classList.add('char-evolved');
+                    }
+                    setTimeout(nextRound, 1500);
+                } else {
+                    playSound('wrong');
+                    selectedEl.style.backgroundColor = '#e52521';
+                    selectedEl.style.color = '#fff';
+                    charImage.classList.add('char-hurt');
+                    setTimeout(() => { charImage.classList.remove('char-hurt'); }, 500);
+                    if (isEvolved) {
+                        isEvolved = false;
+                        charContainer.classList.remove('char-evolved');
+                    }
+                    setTimeout(() => speakWord(currentTarget), 500);
+                    setTimeout(nextRound, 2000); 
+                }
+            }, 200);
+        }
+
+        function showFeedback(text) {
+            const fb = document.getElementById('coin-feedback');
+            fb.textContent = "+100";
+            fb.classList.remove('coin-animate');
+            void fb.offsetWidth;
+            fb.classList.add('coin-animate');
+        }
+
+        function updateHUD() {
+            document.getElementById('score-display').textContent = score.toString().padStart(3, '0');
+            document.getElementById('round-display').textContent = `${roundCount} / ${MAX_ROUNDS}`;
+        }
+        
+        // Initial setup
+        resizeCanvas();
+        checkUrlParams(); // Check if we need to pre-fill vocab from URL
+
+    </script>
+</body>
+</html>
